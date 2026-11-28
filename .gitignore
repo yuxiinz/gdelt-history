@@ -1,0 +1,19 @@
+# Data: downloaded GDELT files, Parquet, HDFS staging, reports
+data/
+*.zip
+*.parquet
+*.csv
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Logs and local state
+logs/
+*.log
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/

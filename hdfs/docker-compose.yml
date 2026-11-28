@@ -1,0 +1,44 @@
+# Single-node HDFS for local development (one NameNode + one DataNode).
+# Based on Apache Hadoop's own docker-compose for the apache/hadoop image.
+#
+#   cd hdfs && docker compose up -d        # start
+#   open http://localhost:19870             # NameNode web UI
+#   (host ports are 19870/18020/19864 so they do not clash with another
+#    Hadoop already using 9870/8020/9864 on this Mac)
+#   docker compose stop / start             # pause and resume, data kept
+#   docker compose down                     # removes containers AND HDFS data
+#
+# HDFS data lives inside the containers (/tmp/hadoop/dfs). The local ../data
+# folder stays the source of truth, so ../load_to_hdfs.sh can always reload it.
+services:
+  namenode:
+    image: apache/hadoop:3.4.1
+    # The image is published for amd64 only; Docker Desktop runs it on
+    # Apple Silicon through Rosetta emulation.
+    platform: linux/amd64
+    hostname: namenode
+    command: ["hdfs", "namenode"]
+    ports:
+      - "19870:9870"  # web UI -> http://localhost:19870
+      - "18020:8020"  # RPC -> hdfs://localhost:18020
+    env_file:
+      - ./hadoop.env
+    environment:
+      # Format the NameNode only on first start (when this dir is missing).
+      ENSURE_NAMENODE_DIR: "/tmp/hadoop/dfs/name"
+    volumes:
+      # local GDELT files, read-only, for `hdfs dfs -put`. Not mounted at /data:
+      # the image's start script chmods /data and fails if it is read-only.
+      - ../data:/gdelt-data:ro
+
+  datanode:
+    image: apache/hadoop:3.4.1
+    platform: linux/amd64
+    hostname: datanode
+    command: ["hdfs", "datanode"]
+    ports:
+      - "19864:9864"  # DataNode web UI
+    env_file:
+      - ./hadoop.env
+    depends_on:
+      - namenode
